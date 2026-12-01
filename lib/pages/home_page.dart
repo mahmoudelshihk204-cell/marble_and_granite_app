@@ -135,7 +135,7 @@ class _HomePageState extends State<HomePage> {
     }
 
     try {
-      await _storageService.clearCredentials();
+      
 
       if (!mounted) return;
 
@@ -212,16 +212,9 @@ class _HomePageState extends State<HomePage> {
               children: [
                 const SizedBox(height: 10),
 
-                const Text(
-                  'Welcome To Our Company',
-                  style: TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Geist_Pixel',
-                  ),
-                ),
+              
 
-                const SizedBox(height: 8),
+                
 
                 Text(
                   widget.username.isNotEmpty
@@ -231,24 +224,14 @@ class _HomePageState extends State<HomePage> {
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
-                    fontFamily: 'Tuffy',
-                    color: Color(0xffC5A46D),
+                    fontFamily: 'Geist_Pixel',
+                                        color: Color.fromARGB(255, 0, 0, 0),
                   ),
                 ),
 
                 const SizedBox(height: 12),
 
-                const Padding(
-                  padding: EdgeInsets.only(left: 25),
-                  child: Text(
-                    'Please select the way you want to search',
-                    style: TextStyle(
-                      fontSize: 25,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Geist_Pixel',
-                    ),
-                  ),
-                ),
+                
 
                 const SizedBox(height: 50),
 

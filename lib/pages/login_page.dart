@@ -28,74 +28,63 @@ class _LoginPageState extends State<LoginPage> {
 
   bool _isSaving = false;
 
-  @override
-  void initState() {
-    super.initState();
-
-    // استرجاع البيانات المحفوظة بمجرد فتح صفحة Login.
-    _loadSavedCredentials();
-  }
+ 
+ 
 
   // تحميل بيانات الدخول المحفوظة.
-  Future<void> _loadSavedCredentials() async {
-    try {
-      final credentials = await _storageService.loadCredentials();
+  // تحميل بيانات الحساب المحفوظ عند الضغط على Saved account.
+Future<void> _loadSavedCredentials() async {
+  if (_isSaving) return;
 
-      if (!mounted) return;
+  setState(() {
+    _isSaving = true;
+  });
 
-      _usernameController.text = credentials['username'] ?? '';
-      _passwordController.text = credentials['password'] ?? '';
-      _tokenController.text = credentials['token'] ?? '';
-    } catch (e) {
-      debugPrint('Error loading saved credentials: $e');
-    }
-  }
+  try {
+    final credentials = await _storageService.loadCredentials();
 
-  // حفظ بيانات الدخول على الجهاز.
-  Future<void> _saveCredentials() async {
-    // منع الضغط المتكرر أثناء عملية الحفظ.
-    if (_isSaving) return;
+    final username = credentials['username'] ?? '';
+    final password = credentials['password'] ?? '';
+    final token = credentials['token'] ?? '';
 
-    // التأكد إن الحقول الثلاثة مش فاضية.
-    if (_usernameController.text.trim().isEmpty ||
-        _passwordController.text.isEmpty ||
-        _tokenController.text.trim().isEmpty) {
+    if (!mounted) return;
+
+    if (username.isEmpty || password.isEmpty || token.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill in all fields first')),
+        const SnackBar(
+          content: Text('No saved account found'),
+        ),
       );
       return;
     }
 
-    setState(() {
-      _isSaving = true;
-    });
+    _usernameController.text = username;
+    _passwordController.text = password;
+    _tokenController.text = token;
 
-    try {
-      await _storageService.saveCredentials(
-        username: _usernameController.text,
-        password: _passwordController.text,
-        token: _tokenController.text,
-      );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Saved account loaded: $username'),
+      ),
+    );
+  } catch (e) {
+    if (!mounted) return;
 
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Account saved successfully')),
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to save account: $e')));
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSaving = false;
-        });
-      }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Failed to load saved account: $e'),
+      ),
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        _isSaving = false;
+      });
     }
   }
+}
+
+  
 
   // تسجيل الدخول والتحقق من البيانات عن طريق الـ Backend.
   Future<void> _login() async {
@@ -273,7 +262,7 @@ class _LoginPageState extends State<LoginPage> {
                       bottonName: 'Saved account',
                       containerColor: const Color.fromARGB(255, 96, 96, 96),
                       isloading: _isSaving,
-                      ontap: _saveCredentials,
+                      ontap: _loadSavedCredentials,
                     ),
                   ),
 
