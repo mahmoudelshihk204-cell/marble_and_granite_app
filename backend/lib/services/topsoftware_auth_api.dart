@@ -252,12 +252,16 @@ class TopSoftwareAuthApi {
           'success': false,
           'message': 'Invalid barcode',
         });
-      } on TopSoftwareApiException {
-        return _jsonResponse(502, {
-          'success': false,
-          'message': 'Barcode search service error',
-        });
-      } catch (_) {
+      } on TopSoftwareApiException catch (error, stackTrace) {
+  print('BARCODE SEARCH ERROR: $error');
+  print('BARCODE SEARCH STACK TRACE:');
+  print(stackTrace);
+
+  return _jsonResponse(502, {
+    'success': false,
+    'message': 'Barcode search service error',
+  });
+} catch (_) {
         return _jsonResponse(500, {
           'success': false,
           'message': 'Internal server error',

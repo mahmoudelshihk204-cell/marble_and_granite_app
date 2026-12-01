@@ -101,20 +101,20 @@ class ItemInformationCard extends StatelessWidget {
                 _infoRow('Block Number', item.alternateCode ?? '-'),
                 const Divider(),
 
-                _infoRow('Class', item.className ?? '-'),
-                const Divider(),
+              //  _infoRow('Class', item.className ?? '-'),
+              //  const Divider(),
 
-                _infoRow('Type', item.typeName ?? '-'),
-                const Divider(),
+             //   _infoRow('Type', item.typeName ?? '-'),
+             //   const Divider(),
 
-                _infoRow('Material', item.materialName ?? '-'),
-                const Divider(),
+             //   _infoRow('Material', item.materialName ?? '-'),
+             //   const Divider(),
 
-                _infoRow('Finish', item.finishName ?? '-'),
-                const Divider(),
+               // _infoRow('Finish', item.finishName ?? '-'),
+               // const Divider(),
 
-                _infoRow('Color Code', item.colorCode ?? '-'),
-                const Divider(),
+              //  _infoRow('Color Code', item.colorCode ?? '-'),
+              //  const Divider(),
 
                 // الوحدة القادمة مباشرة من TopSoftware.
                 _infoRow('Unit', unitName),

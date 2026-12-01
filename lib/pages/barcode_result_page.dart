@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:marble_and_granite/Widgets/legacy/item_information_card.dart';
+import 'package:marble_and_granite/Widgets/legacy/raw_material_balance_section.dart';
 import 'package:marble_and_granite/Widgets/legacy/warehouse_balances_section.dart';
 import 'package:marble_and_granite/pages/scanner_page.dart';
 
@@ -134,7 +135,7 @@ class _BarcodeResultPageState extends State<BarcodeResultPage> {
   // عرض بيانات الصنف والأرصدة.
   Widget _buildItemDetails(LegacyItemModel item) {
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(0),
       children: [
         const Card(
           child: ListTile(
@@ -175,7 +176,10 @@ class _BarcodeResultPageState extends State<BarcodeResultPage> {
           balances: item.warehouseBalances,
         ),
 
-        const SizedBox(height: 20),
+        
+        const SizedBox(height: 16),
+
+                  RawMaterialBalanceSection(balance: item.totalOverCompany),
 
         SizedBox(
           width: double.infinity,
