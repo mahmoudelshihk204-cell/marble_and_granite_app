@@ -1,12 +1,12 @@
-{
-    "name": "marble_and_granite",
-    "short_name": "marble_and_granite",
+﻿{
+    "name": "Marble And Granite",
+    "short_name": "Marble & Granite",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#151515",
+    "theme_color": "#C5A46D",
+    "description": "Marble And Granite - Product and Inventory Management",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
