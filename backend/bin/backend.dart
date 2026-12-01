@@ -19,6 +19,51 @@ class _RateLimitEntry {
   _RateLimitEntry({required this.count, required this.windowStart});
 }
 
+Middleware corsMiddleware() {
+  return (Handler innerHandler) {
+    return (Request request) async {
+      final origin = request.headers['origin'] ?? '';
+
+      final isLocalWebOrigin =
+          RegExp(r'^https?://(localhost|127\.0\.0\.1)(:\d+)?$')
+              .hasMatch(origin);
+
+      if (request.method == 'OPTIONS') {
+        if (!isLocalWebOrigin) {
+          return Response.forbidden('Origin not allowed');
+        }
+
+        return Response.ok(
+          '',
+          headers: {
+            'Access-Control-Allow-Origin': origin,
+            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Origin, Content-Type, Accept, Authorization',
+            'Access-Control-Max-Age': '86400',
+            'Vary': 'Origin',
+          },
+        );
+      }
+
+      final response = await innerHandler(request);
+
+      if (!isLocalWebOrigin) {
+        return response;
+      }
+
+      return response.change(
+        headers: {
+          'Access-Control-Allow-Origin': origin,
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Origin, Content-Type, Accept, Authorization',
+          'Vary': 'Origin',
+        },
+      );
+    };
+  };
+}
+
+
 Middleware rateLimitMiddleware() {
   return (Handler innerHandler) {
     return (Request request) async {
@@ -75,7 +120,10 @@ Future<void> main() async {
 
     final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
 
-    final handler = Pipeline().addMiddleware(rateLimitMiddleware()).addHandler((
+   final handler = Pipeline()
+    .addMiddleware(corsMiddleware())
+    .addMiddleware(rateLimitMiddleware())
+    .addHandler((
       request,
     ) async {
       // فحص صحة السيرفر بواسطة Render.
@@ -104,10 +152,14 @@ Future<void> main() async {
     print('Rate limit: $_maxRequests requests per minute per IP');
     print('======================================');
 
-    await Future.any([
-      ProcessSignal.sigint.watch().first,
-      ProcessSignal.sigterm.watch().first,
-    ]);
+   if (Platform.isWindows) {
+  await ProcessSignal.sigint.watch().first;
+} else {
+  await Future.any([
+    ProcessSignal.sigint.watch().first,
+    ProcessSignal.sigterm.watch().first,
+  ]);
+}
 
     print('Shutdown signal received...');
   } catch (error, stackTrace) {
