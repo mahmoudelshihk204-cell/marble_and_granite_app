@@ -107,7 +107,7 @@ class TopSoftwareApiClient {
     final uri = Uri.parse('$_baseUrl/barcode').replace(
       queryParameters: {
         'schema': schema,
-        'barcode': barcode.trim(),
+        'barcode': barcode.trim().substring(3, barcode.trim().length - 1),
         'loginCount': session.loginCount,
         'employeeNo': session.employeeNo,
       },
@@ -119,7 +119,7 @@ class TopSoftwareApiClient {
 
     final json = _decodeResponse(response);
 
-        if (response.statusCode != 200 || json['statusCode'] != 200) {
+    if (response.statusCode != 200 || json['statusCode'] != 200) {
       print('BARCODE UPSTREAM STATUS: ${response.statusCode}');
       print('BARCODE UPSTREAM RESPONSE: ${response.body}');
 
