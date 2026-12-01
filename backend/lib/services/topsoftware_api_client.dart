@@ -119,7 +119,10 @@ class TopSoftwareApiClient {
 
     final json = _decodeResponse(response);
 
-    if (response.statusCode != 200 || json['statusCode'] != 200) {
+        if (response.statusCode != 200 || json['statusCode'] != 200) {
+      print('BARCODE UPSTREAM STATUS: ${response.statusCode}');
+      print('BARCODE UPSTREAM RESPONSE: ${response.body}');
+
       throw TopSoftwareApiException(
         'Barcode search failed. Status: ${response.statusCode}',
       );
