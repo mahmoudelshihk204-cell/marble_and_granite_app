@@ -14,7 +14,7 @@ class LegacyApiService {
   // الموبايل والكمبيوتر لازم يكونوا على نفس شبكة Wi-Fi
   final String baseUrl;
 
-  LegacyApiService({String baseUrl = 'http://10.53.1.108:8080'})
+  LegacyApiService({String baseUrl = 'https://efficient-joy-production-eec04c84.up.railway.app'})
     : baseUrl = baseUrl.replaceFirst(RegExp(r'/$'), '');
 
   // ==========================================

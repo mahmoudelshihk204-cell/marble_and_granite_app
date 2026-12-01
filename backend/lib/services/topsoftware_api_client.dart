@@ -107,7 +107,7 @@ class TopSoftwareApiClient {
     final uri = Uri.parse('$_baseUrl/barcode').replace(
       queryParameters: {
         'schema': schema,
-        'barcode': barcode.trim().substring(3, barcode.trim().length - 1),
+        'barcode': barcode.trim(),
         'loginCount': session.loginCount,
         'employeeNo': session.employeeNo,
       },
