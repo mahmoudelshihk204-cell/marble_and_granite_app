@@ -116,7 +116,9 @@ class _LoginPageState extends State<LoginPage> {
       _isSaving = true;
     });
 
-    final client = BackendApiClient(baseUrl: 'https://efficient-joy-production-eec04c84.up.railway.app');
+    final client = BackendApiClient(
+      baseUrl: 'https://efficient-joy-production-eec04c84.up.railway.app',
+    );
 
     try {
       // إرسال بيانات الدخول والتحقق منها.
@@ -144,7 +146,7 @@ class _LoginPageState extends State<LoginPage> {
       // الانتقال للصفحة الرئيسية بعد نجاح التحقق.
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => HomePage()),
+        MaterialPageRoute(builder: (_) => HomePage(username: username)),
       );
     } catch (e) {
       if (!mounted) return;

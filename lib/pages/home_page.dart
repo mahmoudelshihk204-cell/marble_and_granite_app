@@ -5,10 +5,16 @@ import 'package:marble_and_granite/pages/item_code_search_page.dart';
 import 'package:marble_and_granite/pages/scanner_page.dart';
 import 'package:marble_and_granite/pages/block_search_page.dart';
 import 'package:marble_and_granite/pages/barcode_result_page.dart';
-
+import 'package:marble_and_granite/pages/login_page.dart';
+import 'package:marble_and_granite/services/login_storage_service.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final String username;
+
+  const HomePage({
+    super.key,
+    this.username = '',
+  });
 
   static String id = 'HomePage';
 
@@ -18,22 +24,23 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final TextEditingController barcodeController = TextEditingController();
+  final LoginStorageService _storageService = LoginStorageService();
+
   bool isSearching = false;
 
-  // البحث عن الصنف في Oracle باستخدام Barcode.
-  // فتح صفحة البحث وإرسال Barcode لتبدأ البحث تلقائياً.
-// فتح صفحة مستقلة لعرض نتيجة البحث بالباركود.
-Future<void> searchStockByBarcode(String barcode) async {
-  await Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => BarcodeResultPage(
-        barcode: barcode,
+  // Search for an item using its barcode.
+  Future<void> searchStockByBarcode(String barcode) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => BarcodeResultPage(
+          barcode: barcode,
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
+  // Open the barcode scanner.
   Future<void> scanBarcode() async {
     final String? barcode = await Navigator.push<String>(
       context,
@@ -47,22 +54,16 @@ Future<void> searchStockByBarcode(String barcode) async {
     await searchStockByBarcode(barcode.trim());
   }
 
-  // فتح نافذة إدخال Barcode يدويًا.
+  // Open the manual barcode entry dialog.
   Future<void> manualBarcode() async {
-    // نمسح أي رقم قديم قبل فتح النافذة.
     barcodeController.clear();
 
-    // نعرض Dialog وننتظر الرقم اللي المستخدم هيدخله.
     final barcode = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        // يسمح بمراعاة المساحة المتاحة عند ظهور الكيبورد.
         scrollable: true,
-
         title: const Text('Enter Barcode'),
-
         content: TextField(
-          // ربط TextField بالـController الموجود في State.
           controller: barcodeController,
           autofocus: true,
           keyboardType: TextInputType.number,
@@ -72,20 +73,19 @@ Future<void> searchStockByBarcode(String barcode) async {
             border: OutlineInputBorder(),
           ),
         ),
-
         actions: [
-          // إغلاق النافذة بدون البحث.
           TextButton(
             onPressed: () {
               Navigator.pop(dialogContext);
             },
             child: const Text('Cancel'),
           ),
-
-          // إغلاق النافذة وإرجاع الرقم المكتوب.
           ElevatedButton(
             onPressed: () {
-              Navigator.pop(dialogContext, barcodeController.text.trim());
+              Navigator.pop(
+                dialogContext,
+                barcodeController.text.trim(),
+              );
             },
             child: const Text('Search'),
           ),
@@ -93,16 +93,67 @@ Future<void> searchStockByBarcode(String barcode) async {
       ),
     );
 
-    // لو المستخدم ألغى أو الصفحة اتقفلت، مش هنكمل.
     if (barcode == null || barcode.isEmpty || !mounted) {
       return;
     }
 
-    // البحث عن المنتج باستخدام نفس دالة البحث المستخدمة في الكاميرا.
     await searchStockByBarcode(barcode);
   }
 
-  // التخلص من الـController عند إزالة الصفحة نهائيًا.
+  // Confirm logout, clear saved credentials, and return to Login.
+  Future<void> _logout() async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Logout'),
+        content: const Text(
+          'Are you sure you want to log out?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext, false);
+            },
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(dialogContext, true);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldLogout != true || !mounted) {
+      return;
+    }
+
+    try {
+      await _storageService.clearCredentials();
+
+      if (!mounted) return;
+
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        LoginPage.id,
+        (route) => false,
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Logout failed: $error'),
+        ),
+      );
+    }
+  }
+
   @override
   void dispose() {
     barcodeController.dispose();
@@ -121,7 +172,9 @@ Future<void> searchStockByBarcode(String barcode) async {
         surfaceTintColor: Colors.transparent,
         centerTitle: true,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+          borderRadius: BorderRadius.vertical(
+            bottom: Radius.circular(30),
+          ),
         ),
         title: const Text(
           'Marble And Granite',
@@ -132,12 +185,25 @@ Future<void> searchStockByBarcode(String barcode) async {
             color: Color(0xffC5A46D),
           ),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Logout',
+            onPressed: _logout,
+            icon: const Icon(
+              Icons.logout,
+              color: Color(0xffC5A46D),
+            ),
+          ),
+        ],
       ),
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: const BoxDecoration(
-          image: DecorationImage(image: kImage, fit: BoxFit.cover),
+          image: DecorationImage(
+            image: kImage,
+            fit: BoxFit.cover,
+          ),
         ),
         child: SafeArea(
           child: Center(
@@ -145,6 +211,7 @@ Future<void> searchStockByBarcode(String barcode) async {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const SizedBox(height: 10),
+
                 const Text(
                   'Welcome To Our Company',
                   style: TextStyle(
@@ -153,6 +220,24 @@ Future<void> searchStockByBarcode(String barcode) async {
                     fontFamily: 'Geist_Pixel',
                   ),
                 ),
+
+                const SizedBox(height: 8),
+
+                Text(
+                  widget.username.isNotEmpty
+                      ? 'Welcome, ${widget.username}'
+                      : 'Welcome',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Tuffy',
+                    color: Color(0xffC5A46D),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
                 const Padding(
                   padding: EdgeInsets.only(left: 25),
                   child: Text(
@@ -164,6 +249,7 @@ Future<void> searchStockByBarcode(String barcode) async {
                     ),
                   ),
                 ),
+
                 const SizedBox(height: 50),
 
                 CustomContainerItem(
@@ -180,6 +266,7 @@ Future<void> searchStockByBarcode(String barcode) async {
                 ],
 
                 const SizedBox(height: 20),
+
                 CustomContainerItem(
                   containerName: 'Search Block',
                   icon: Icons.numbers,
@@ -192,9 +279,9 @@ Future<void> searchStockByBarcode(String barcode) async {
                     );
                   },
                 ),
+
                 const SizedBox(height: 20),
 
-                // البحث عن صنف المخزون باستخدام Barcode من قاعدة بيانات Oracle.
                 CustomContainerItem(
                   containerName: 'Search Item Code',
                   icon: Icons.qr_code_2,
