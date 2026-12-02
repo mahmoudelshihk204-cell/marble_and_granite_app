@@ -24,9 +24,9 @@ Middleware corsMiddleware() {
     return (Request request) async {
       final origin = request.headers['origin'] ?? '';
 
-      final isLocalWebOrigin =
-          RegExp(r'^https?://(localhost|127\.0\.0\.1)(:\d+)?$')
-              .hasMatch(origin);
+      final isLocalWebOrigin = RegExp(
+        r'^https?://(localhost|127\.0\.0\.1)(:\d+)?$',
+      ).hasMatch(origin);
 
       if (request.method == 'OPTIONS') {
         if (!isLocalWebOrigin) {
@@ -38,7 +38,8 @@ Middleware corsMiddleware() {
           headers: {
             'Access-Control-Allow-Origin': origin,
             'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-            'Access-Control-Allow-Headers': 'Origin, Content-Type, Accept, Authorization',
+            'Access-Control-Allow-Headers':
+                'Origin, Content-Type, Accept, Authorization',
             'Access-Control-Max-Age': '86400',
             'Vary': 'Origin',
           },
@@ -55,14 +56,14 @@ Middleware corsMiddleware() {
         headers: {
           'Access-Control-Allow-Origin': origin,
           'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Origin, Content-Type, Accept, Authorization',
+          'Access-Control-Allow-Headers':
+              'Origin, Content-Type, Accept, Authorization',
           'Vary': 'Origin',
         },
       );
     };
   };
 }
-
 
 Middleware rateLimitMiddleware() {
   return (Handler innerHandler) {
@@ -120,28 +121,26 @@ Future<void> main() async {
 
     final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
 
-   final handler = Pipeline()
-    .addMiddleware(corsMiddleware())
-    .addMiddleware(rateLimitMiddleware())
-    .addHandler((
-      request,
-    ) async {
-      // فحص صحة السيرفر بواسطة Render.
-      if (request.method == 'GET' && request.url.path == 'health') {
-        return Response.ok(
-          jsonEncode({'success': true, 'message': 'Backend is healthy'}),
-          headers: {'content-type': 'application/json; charset=utf-8'},
-        );
-      }
+    final handler = Pipeline()
+        .addMiddleware(corsMiddleware())
+        .addMiddleware(rateLimitMiddleware())
+        .addHandler((request) async {
+          // فحص صحة السيرفر بواسطة Render.
+          if (request.method == 'GET' && request.url.path == 'health') {
+            return Response.ok(
+              jsonEncode({'success': true, 'message': 'Backend is healthy'}),
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }
 
-      print('REQUEST: ${request.method} ${request.url}');
+          print('REQUEST: ${request.method} ${request.url}');
 
-      final response = await authApi.router.call(request);
+          final response = await authApi.router.call(request);
 
-      print('RESPONSE: ${response.statusCode}');
+          print('RESPONSE: ${response.statusCode}');
 
-      return response;
-    });
+          return response;
+        });
 
     server = await shelf_io.serve(handler, InternetAddress.anyIPv4, port);
 
@@ -152,14 +151,14 @@ Future<void> main() async {
     print('Rate limit: $_maxRequests requests per minute per IP');
     print('======================================');
 
-   if (Platform.isWindows) {
-  await ProcessSignal.sigint.watch().first;
-} else {
-  await Future.any([
-    ProcessSignal.sigint.watch().first,
-    ProcessSignal.sigterm.watch().first,
-  ]);
-}
+    if (Platform.isWindows) {
+      await ProcessSignal.sigint.watch().first;
+    } else {
+      await Future.any([
+        ProcessSignal.sigint.watch().first,
+        ProcessSignal.sigterm.watch().first,
+      ]);
+    }
 
     print('Shutdown signal received...');
   } catch (error, stackTrace) {

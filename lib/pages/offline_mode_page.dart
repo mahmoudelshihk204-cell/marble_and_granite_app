@@ -33,18 +33,33 @@ class _OfflineModePageState extends State<OfflineModePage> {
   }
 
   // فتح الكاميرا واستقبال الكود المقروء.
-  Future<void> _scanCode() async {
-    final result = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const ScannerPage(),
+Future<void> _scanCode() async {
+  final result = await Navigator.push<String>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const ScannerPage(),
+    ),
+  );
+
+  if (!mounted || result == null) return;
+
+  final barcode = result.trim();
+
+  // حذف أول 3 أرقام وآخر رقم من الباركود.
+  if (barcode.length <= 4) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Invalid barcode'),
+        backgroundColor: Colors.red,
       ),
     );
-
-    if (!mounted || result == null) return;
-
-    _addCode(result);
+    return;
   }
+
+  final itemCode = barcode.substring(3, barcode.length - 1);
+
+  _addCode(itemCode);
+}
 
   // إدخال كود الصنف يدويًا.
   

@@ -6,7 +6,6 @@ import 'package:marble_and_granite/pages/scanner_page.dart';
 import 'package:marble_and_granite/pages/block_search_page.dart';
 import 'package:marble_and_granite/pages/barcode_result_page.dart';
 import 'package:marble_and_granite/pages/login_page.dart';
-import 'package:marble_and_granite/services/login_storage_service.dart';
 
 class HomePage extends StatefulWidget {
   final String username;
@@ -24,7 +23,6 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final TextEditingController barcodeController = TextEditingController();
-  final LoginStorageService _storageService = LoginStorageService();
 
   bool isSearching = false;
 
@@ -100,7 +98,7 @@ class _HomePageState extends State<HomePage> {
     await searchStockByBarcode(barcode);
   }
 
-  // Confirm logout, clear saved credentials, and return to Login.
+  // Confirm logout and return to Login.
   Future<void> _logout() async {
     final shouldLogout = await showDialog<bool>(
       context: context,

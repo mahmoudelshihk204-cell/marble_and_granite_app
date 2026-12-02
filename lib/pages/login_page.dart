@@ -142,7 +142,7 @@ Future<void> _loadSavedCredentials() async {
 
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Login failed: $e')));
+      ).showSnackBar(SnackBar(content: Text('Login failed: Server Unreachable')));
     } finally {
       client.close();
 
