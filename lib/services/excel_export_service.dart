@@ -17,7 +17,7 @@ class ExcelExportService {
     // إضافة عناوين الأعمدة المطلوبة فقط
     sheet.appendRow([
       TextCellValue('Item Code'),
-      TextCellValue('Scan Count'),
+      TextCellValue('Quantity'),
     ]);
 
     // إضافة كل كود وعدد مرات تسجيله

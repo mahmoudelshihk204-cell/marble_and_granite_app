@@ -14,23 +14,68 @@ class _OfflineModePageState extends State<OfflineModePage> {
   final Map<String, int> _scannedItems = {};
 
   // إجمالي عدد مرات الـ Scan، بما فيها الأكواد المتكررة.
-  int get _totalScans =>
+  int get _totalQuantity =>
       _scannedItems.values.fold(0, (sum, count) => sum + count);
 
   // إضافة كود للقائمة أو زيادة عداده لو موجود بالفعل.
-  void _addCode(String code) {
-    final normalizedCode = code.trim();
+  void _addCode(String code, {int quantity = 1}) {
+  final normalizedCode = code.trim();
 
-    if (normalizedCode.isEmpty) return;
+  if (normalizedCode.isEmpty || quantity <= 0) return;
 
-    setState(() {
-      _scannedItems.update(
-        normalizedCode,
-        (count) => count + 1,
-        ifAbsent: () => 1,
+  setState(() {
+    _scannedItems.update(
+      normalizedCode,
+      (count) => count + quantity,
+      ifAbsent: () => quantity,
+    );
+  });
+}
+
+Future<int?> _askQuantity() async {
+  int quantity = 1;
+
+  return showDialog<int>(
+    context: context,
+    builder: (dialogContext) {
+      return AlertDialog(
+        title: const Text('Enter Quantity'),
+        content: TextField(
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'Quantity',
+            hintText: 'Enter quantity',
+            border: OutlineInputBorder(),
+          ),
+          onChanged: (value) {
+            quantity = int.tryParse(value) ?? 0;
+          },
+          onSubmitted: (value) {
+            final enteredQuantity = int.tryParse(value);
+            if (enteredQuantity != null && enteredQuantity > 0) {
+              Navigator.pop(dialogContext, enteredQuantity);
+            }
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (quantity > 0) {
+                Navigator.pop(dialogContext, quantity);
+              }
+            },
+            child: const Text('Add'),
+          ),
+        ],
       );
-    });
-  }
+    },
+  );
+}
 
   // فتح الكاميرا واستقبال الكود المقروء.
 Future<void> _scanCode() async {
@@ -58,13 +103,17 @@ Future<void> _scanCode() async {
 
   final itemCode = barcode.substring(3, barcode.length - 1);
 
-  _addCode(itemCode);
+  // طلب الكمية بعد قراءة الباركود.
+  final quantity = await _askQuantity();
+
+  if (!mounted || quantity == null) return;
+
+  _addCode(itemCode, quantity: quantity);
 }
 
   // إدخال كود الصنف يدويًا.
   
 Future<void> _manualEntry() async {
-  // هنحتفظ بالكود المكتوب هنا من غير TextEditingController.
   String enteredCode = '';
 
   final code = await showDialog<String>(
@@ -74,34 +123,27 @@ Future<void> _manualEntry() async {
         title: const Text('Enter Item Code'),
         content: TextField(
           autofocus: true,
-          keyboardType: TextInputType.text,
           decoration: const InputDecoration(
-            hintText: 'Enter barcode or item code',
+            hintText: 'Enter item code',
             border: OutlineInputBorder(),
           ),
-
-          // تخزين الكود أثناء الكتابة.
           onChanged: (value) {
             enteredCode = value;
           },
-
-          // إضافة الكود عند الضغط على Enter.
           onSubmitted: (value) {
             Navigator.pop(dialogContext, value);
           },
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-            },
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () {
               Navigator.pop(dialogContext, enteredCode);
             },
-            child: const Text('Add'),
+            child: const Text('Next'),
           ),
         ],
       );
@@ -110,8 +152,12 @@ Future<void> _manualEntry() async {
 
   if (!mounted || code == null || code.trim().isEmpty) return;
 
-  // إضافة الكود للقائمة وزيادة عداده لو موجود.
-  _addCode(code);
+  // طلب الكمية بعد إدخال كود الصنف.
+  final quantity = await _askQuantity();
+
+  if (!mounted || quantity == null) return;
+
+  _addCode(code, quantity: quantity);
 }
 // تصدير الأكواد وأعداد مرات تسجيلها إلى ملف Excel.
 Future<void> _exportToExcel() async {
@@ -245,7 +291,7 @@ Future<void> _exportToExcel() async {
                       width: 1,
                       color: Colors.white24,
                     ),
-                    _counter('Total Scans', _totalScans),
+                    _counter('Total Quantity', _totalQuantity),
                   ],
                 ),
               ),
@@ -341,7 +387,7 @@ Future<void> _exportToExcel() async {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  'Scans: $count',
+                                  'Quantity: $count',
                                   style: const TextStyle(
                                     color: gold,
                                     fontWeight: FontWeight.bold,
