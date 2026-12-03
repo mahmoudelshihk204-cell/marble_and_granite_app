@@ -178,14 +178,22 @@ class _BlockSearchPageState extends State<BlockSearchPage> {
   // ملخص البلوك
 
   // ملخص البلوك ومعلومات الأبعاد والوحدة
+  String _formatNumber(dynamic value) {
+    if (value == null) return '-';
+    final number = num.tryParse(value.toString());
+    if (number == null) return value.toString();
+    return number.toStringAsFixed(3).replaceFirst(RegExp(r'(\.\d*?[1-9])0+$'), r'$1').replaceFirst(RegExp(r'\.0+$'), '');
+  }
+
   Widget _buildSummary(LegacyBlockModel block, Color goldColor) {
     final summary = block.summary;
 
     // استخراج الأبعاد المختلفة الموجودة في بيانات البلوك.
     final dimensions = block.slabs
-        .map((slab) => '${slab.x ?? '-'} × ${slab.y ?? '-'} × ${slab.z ?? '-'}')
-        .toSet()
-        .join(' ، ');
+    .map((slab) =>
+        '${_formatNumber(slab.x)} × ${_formatNumber(slab.y)} × ${_formatNumber(slab.z)}')
+    .toSet()
+    .join(' ، ');
 
     // استخراج الوحدات المختلفة.
     final units = block.slabs
@@ -234,7 +242,7 @@ class _BlockSearchPageState extends State<BlockSearchPage> {
 
                 _infoRow(
                   'Total Balance',
-                  '${summary.totalBalance} m²',
+                  '${_formatNumber(summary.totalBalance)} m²',
                   valueColor: goldColor,
                 ),
                 const Divider(),
@@ -250,35 +258,47 @@ class _BlockSearchPageState extends State<BlockSearchPage> {
 
   // إجمالي رصيد البلوك في كل مستودع
   Widget _buildWarehouseTotals(LegacyBlockModel block, Color goldColor) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Warehouse Totals',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-        ),
-
-        const SizedBox(height: 10),
-
-        ...block.warehouseTotals.map(
-          (warehouse) => Card(
-            child: ListTile(
-              leading: const Icon(Icons.warehouse, color: Color(0xffC5A46D)),
-              title: Text(warehouse.warehouseName ?? 'Warehouse'),
-              trailing: Text(
-                '${warehouse.totalBalance}',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: goldColor,
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text(
+        'Warehouse Totals',
+        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(height: 10),
+      ...block.warehouseTotals.map(
+        (warehouse) => Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                const Icon(Icons.warehouse, color: Color(0xffC5A46D)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    warehouse.warehouseName ?? 'Warehouse',
+                    softWrap: true,
+                    textDirection: TextDirection.rtl,
+                    style: const TextStyle(fontSize: 14),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 12),
+                Text(
+                  _formatNumber(warehouse.totalBalance),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: goldColor,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
+}
 
   // تفاصيل الألواح وأرصدة كل لوح
   Widget _buildSlabs(LegacyBlockModel block, Color goldColor) {
@@ -286,7 +306,7 @@ class _BlockSearchPageState extends State<BlockSearchPage> {
       debugPrint(
         'DIMENSIONS DEBUG: '
         'Code=${slab.itemCode}, '
-        'X=${slab.x}, Y=${slab.y}, Z=${slab.z}',
+        'X=${_formatNumber(slab.x)}, Y=${_formatNumber(slab.y)}, Z=${_formatNumber(slab.z)}',
       );
     }
     return Column(
@@ -321,7 +341,7 @@ class _BlockSearchPageState extends State<BlockSearchPage> {
               children: [
                 _infoRow('Item Code', slab.itemCode),
 
-                _infoRow('Dimensions', '${slab.x} × ${slab.y} × ${slab.z}'),
+                _infoRow('Dimensions', '${_formatNumber(slab.x)} × ${_formatNumber(slab.y)} × ${_formatNumber(slab.z)}'),
 
                 _infoRow('Unit', slab.unitName ?? '-'),
 
@@ -343,7 +363,7 @@ class _BlockSearchPageState extends State<BlockSearchPage> {
                     leading: const Icon(Icons.warehouse_outlined, size: 20),
                     title: Text(balance.warehouseName ?? 'Warehouse'),
                     trailing: Text(
-                      '${balance.balance}',
+                      '$_formatNumber(balance.balance),',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: goldColor,
@@ -361,29 +381,48 @@ class _BlockSearchPageState extends State<BlockSearchPage> {
 
   // صف موحد لعرض اسم الحقل والقيمة
   Widget _infoRow(String title, String value, {Color? valueColor}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.w500),
-            ),
-          ),
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final isNarrow = constraints.maxWidth < 320;
 
-          const SizedBox(width: 12),
+        final titleWidget = Text(
+          title,
+          softWrap: true,
+          style: const TextStyle(fontWeight: FontWeight.w500),
+        );
 
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: TextStyle(fontWeight: FontWeight.bold, color: valueColor),
-            ),
+        final valueWidget = Text(
+          value,
+          textAlign: TextAlign.end,
+          softWrap: true,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: valueColor,
           ),
-        ],
-      ),
-    );
-  }
+        );
+
+        if (isNarrow) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              titleWidget,
+              const SizedBox(height: 5),
+              valueWidget,
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            Expanded(flex: 2, child: titleWidget),
+            const SizedBox(width: 12),
+            Expanded(flex: 3, child: valueWidget),
+          ],
+        );
+      },
+    ),
+  );
+}
 }
